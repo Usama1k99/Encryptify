@@ -1,7 +1,6 @@
 // The page's side of the engine: a small pool of workers, started on first use.
 import { UserError } from "./engine/errors.js";
-import { BLOCK_SIZE, MAX_HEADER, packHeader, readHeader } from "./engine/enigmatrix.js";
-import { unwrapKey, wrapKey } from "./engine/rsa.js";
+import { cleanPem } from "./engine/rsa.js";
 
 const MAX_WORKERS = Math.min(Math.max((navigator.hardwareConcurrency || 2) - 1, 1), 8);
 const pool = [];
@@ -19,7 +18,7 @@ function startWorker() {
     };
     worker.onmessage = ({ data: { result, error } }) => {
         if (!error) settle("resolve", result);
-        else if (error.code === "UNEXPECTED") settle("reject", new Error(error.message));
+        else if (error.code === "UNEXPECTED") settle("reject", Object.assign(new Error(error.message), { name: error.name }));
         else settle("reject", new UserError(error.message, error.code));
     };
     worker.onerror = (event) => {
@@ -50,71 +49,56 @@ function run(job, payload) {
 }
 
 // ---- Files ------------------------------------------------------------------------
-// The file is read one block at a time and never held in memory whole, so its size is
+// The file is read a few blocks at a time and never held in memory whole, so its size is
 // limited by free disk space instead of RAM.
 
-async function processBlocks({ count, blobAt, first, rawKey, decrypt, keep, onProgress, signal }) {
-    const parts = new Array(count);
-    let done = 0;
-    const one = async (index) => {
-        signal?.throwIfAborted();
-        const isLast = index === count - 1;
-        const result = await run("block", { blob: blobAt(index), index, rawKey, decrypt, keep: isLast ? keep : undefined });
-        parts[index] = result.data;
-        onProgress?.(++done / count);
-        return result.intact;
-    };
-    if (first !== undefined && !(await one(first))) return null;
+// Starting another worker takes about as long as one needs for this many runs.
+const RUNS_PER_WORKER = 8;
 
+async function processFile(task, { onProgress, signal }) {
+    task.id = ++nextId;
+    signal?.throwIfAborted();
+    const { header, checked, runs } = await run("open", task); // finds a wrong key
+    const parts = new Array(runs);
     let next = 0;
+    let done = 0;
     let failed = false;
     const lane = async () => {
-        while (!failed) {
-            if (next === first) next++;
-            if (next >= count) return;
-            await one(next++).catch((err) => { failed = true; throw err; });
+        while (!failed && next < runs) {
+            const index = next++;
+            try {
+                signal?.throwIfAborted();
+                parts[index] = await run("run", { task, index });
+            } catch (err) {
+                failed = true;
+                throw err;
+            }
+            onProgress?.(++done / runs);
         }
     };
-    await Promise.all(Array.from({ length: MAX_WORKERS }, lane));
-    return parts;
+    const lanes = Math.min(MAX_WORKERS, Math.ceil(runs / RUNS_PER_WORKER));
+    await Promise.all(Array.from({ length: lanes }, lane));
+    return { blob: new Blob(header ? [header, ...parts] : parts), checked };
 }
 
-export async function encryptFile(file, { key, publicPem, onProgress, signal }) {
+// Resolves to { blob }.
+export async function encryptFile(file, { key, publicPem, ...options }) {
     if (!file.size) throw new UserError("This file is empty, so there’s nothing to encrypt.");
-    // With a public key, nobody needs to know the file's own key: it's random and travels
-    // inside the file, wrapped so that only the private key can open it.
-    const rawKey = publicPem
-        ? new TextEncoder().encode(randomKey(43))
-        : new TextEncoder().encode(key);
-    if (rawKey.length < 4) throw new UserError("Use a key with at least 4 characters.", "NO_KEY");
-    const wrapped = publicPem ? await wrapKey(rawKey, publicPem) : null;
-
-    const parts = await processBlocks({
-        count: Math.ceil(file.size / BLOCK_SIZE),
-        blobAt: (i) => file.slice(i * BLOCK_SIZE, (i + 1) * BLOCK_SIZE),
-        rawKey, decrypt: false, onProgress, signal,
-    });
-    return new Blob([packHeader(file.size % BLOCK_SIZE, wrapped), ...parts]);
+    if (publicPem) publicPem = cleanPem(publicPem, "PUBLIC");
+    else if (new TextEncoder().encode(key).length < 4) throw new UserError("Use a key with at least 4 characters.", "NO_KEY");
+    // Every worker makes the file's keys from this, so that they all make the same ones.
+    // It must stay random and new for each file: using one twice would give both files away.
+    const seed = crypto.getRandomValues(new Uint8Array(1024));
+    return processFile({ file, encrypting: true, seed, ...(publicPem ? { publicPem } : { key }) }, options);
 }
 
-export async function inspectFile(file) {
-    return readHeader(new Uint8Array(await file.slice(0, MAX_HEADER).arrayBuffer()), file.size);
-}
+export const needsPrivateKey = (file) => run("needsPrivateKey", { file });
 
-export async function decryptFile(file, { key, privatePem, onProgress, signal }) {
-    const { wrappedKey, lastBlockSize, headerSize, blocks } = await inspectFile(file);
-    const rawKey = wrappedKey ? await unwrapKey(wrappedKey, privatePem) : new TextEncoder().encode(key);
-    if (!rawKey.length) throw new UserError("Enter the key this file was encrypted with.", "NO_KEY");
-
-    // The last block tells us whether the key is right, so it goes first.
-    const parts = await processBlocks({
-        count: blocks,
-        blobAt: (i) => file.slice(headerSize + i * BLOCK_SIZE, headerSize + (i + 1) * BLOCK_SIZE),
-        first: blocks - 1, keep: lastBlockSize,
-        rawKey, decrypt: true, onProgress, signal,
-    });
-    if (!parts) throw new UserError("That key doesn’t open this file. Check for typos, capitals and extra spaces.", "WRONG_KEY");
-    return new Blob(parts);
+// Resolves to { blob, checked }. Files from before version 4 can't be checked for damage.
+export async function decryptFile(file, { key, privatePem, ...options }) {
+    if (privatePem) privatePem = cleanPem(privatePem, "PRIVATE");
+    else if (!key) throw new UserError("Enter the key this file was encrypted with.", "NO_KEY");
+    return processFile({ file, encrypting: false, ...(privatePem ? { privatePem } : { key }) }, options);
 }
 
 // ---- Images -----------------------------------------------------------------------

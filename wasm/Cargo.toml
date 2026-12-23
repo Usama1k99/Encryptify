@@ -1,6 +1,6 @@
 [package]
 name = "encryptify-wasm"
-description = "The Enigmatrix block cipher for Encryptify's web workers"
+description = "The Enigmatrix engine for Encryptify's web workers"
 version = "0.0.0"
 edition = "2024"
 publish = false
@@ -9,7 +9,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-enigmatrix-core = { git = "https://github.com/Usama1k99/Enigmatrix", tag = "v3.0.0" }
+enigmatrix-core = { git = "https://github.com/Usama1k99/Enigmatrix", tag = "v4.1.0" }
 getrandom = { version = "0.4", default-features = false }
 
 [profile.release]
@@ -17,5 +17,19 @@ lto = "fat"
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# Visitors download this, so only what works on every byte of a file is built for speed.
+[profile.release.package."*"]
+opt-level = "s"
+[profile.release.package.enigmatrix-core]
+opt-level = 3
+[profile.release.package.chacha20]
+opt-level = 3
+[profile.release.package.blake3]
+opt-level = 3
+[profile.release.package.argon2]
+opt-level = 3
+[profile.release.package.sha2]
+opt-level = 3
 
 [workspace]

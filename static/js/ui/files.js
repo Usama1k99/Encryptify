@@ -1,4 +1,4 @@
-import { decryptFile, encryptFile, inspectFile } from "../engine-client.js";
+import { decryptFile, encryptFile, needsPrivateKey } from "../engine-client.js";
 import { generateKeyPair } from "../engine/rsa.js";
 import {
     $, $$, choose, chosen, copy, explain, fileDrop, formatSize, MissingField, need,
@@ -14,16 +14,19 @@ const privatePem = $("#file-private");
 const setResult = saveBox($("[data-slip=done]", tray));
 
 // Set when an .emx is chosen: true if it was made with a public key.
-let needsPrivateKey = false;
+let forKeyPair = false;
 
 const drop = fileDrop($(".drop", form), async (file) => {
     showSlip(tray, "empty");
     say(form, "");
-    needsPrivateKey = false;
+    forKeyPair = false;
     try {
-        needsPrivateKey = Boolean((await inspectFile(file)).wrappedKey);
+        const answer = await needsPrivateKey(file);
+        if (drop.file !== file) return; // another one was chosen meanwhile
+        forKeyPair = answer;
         if (/\.emx$/i.test(file.name)) choose(form, "mode", "decrypt");
     } catch {
+        if (drop.file !== file) return;
         // Not an encrypted file. Decrypting it will say so.
         if (!/\.emx$/i.test(file.name)) choose(form, "mode", "encrypt");
     }
@@ -32,7 +35,7 @@ const drop = fileDrop($(".drop", form), async (file) => {
 
 function refresh() {
     const decrypting = chosen(form, "mode") === "decrypt";
-    const withPair = decrypting ? needsPrivateKey : chosen(form, "with") === "public";
+    const withPair = decrypting ? forKeyPair : chosen(form, "with") === "public";
     $("#file-with").hidden = decrypting;
     $("#file-key-field").hidden = withPair;
     $("#file-public-field").hidden = decrypting || !withPair;
@@ -64,7 +67,7 @@ onSubmit(form, async () => {
         signal: controller.signal,
         onProgress: (done) => { bar.value = done; },
     };
-    if (decrypting && needsPrivateKey) {
+    if (decrypting && forKeyPair) {
         options.privatePem = need(privatePem.value.trim(), "Paste your private key.", privatePem);
     } else if (!decrypting && chosen(form, "with") === "public") {
         options.publicPem = need(publicPem.value.trim(), "Paste the other person’s public key.", publicPem);
@@ -79,7 +82,7 @@ onSubmit(form, async () => {
     $("#file-working").textContent = `${decrypting ? "Decrypting" : "Encrypting"} ${file.name}`;
     showSlip(tray, "working");
     try {
-        const blob = await (decrypting ? decryptFile : encryptFile)(file, options);
+        const { blob, checked } = await (decrypting ? decryptFile : encryptFile)(file, options);
         // Earlier versions put a timestamp in the name: photo.jpg_20250101_120000.emx
         const name = decrypting
             ? file.name.replace(/\.emx$/i, "").replace(/_\d{8}_\d{6}$/, "") || "decrypted"
@@ -87,7 +90,9 @@ onSubmit(form, async () => {
         setResult(blob, name);
         $("#file-done-title").textContent = decrypting ? "Decrypted" : "Encrypted";
         $("#file-done-note").textContent = decrypting
-            ? `${formatSize(blob.size)}. The key was right and the file is whole again.`
+            ? `${formatSize(blob.size)}. ${checked
+                ? "The key was right and nothing in the file has changed."
+                : "It was encrypted with an older version that can’t notice damage, so check that it opens."}`
             : options.publicPem
                 ? `${formatSize(blob.size)}. Only the owner of the matching private key can open it. That excludes you.`
                 : `${formatSize(blob.size)}. Keep the key somewhere safe. Without it, nobody can open this file.`;
@@ -96,7 +101,7 @@ onSubmit(form, async () => {
         showSlip(tray, "empty");
         throw err;
     }
-}, { busy: "", keyInput: () => (needsPrivateKey ? privatePem : key) });
+}, { busy: "", keyInput: () => (forKeyPair ? privatePem : key) });
 
 // ---- Key pairs ----
 

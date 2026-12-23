@@ -1,6 +1,4 @@
-// Mersenne Twister, reproducing the two seeding schemes the Python code relies on:
-//   np.random.seed(n)   -> MT19937.fromUint32(n)   + shuffleLikeNumpy
-//   random.Random(big)  -> MT19937.fromBigInt(big) + randBelow / shuffleLikePython
+// Mersenne Twister, seeded and used like np.random.seed(n) and np.random.shuffle in the Python code.
 const N = 624;
 const M = 397;
 
@@ -21,33 +19,6 @@ export class MT19937 {
         return rng;
     }
 
-    static fromBigInt(seed) {
-        const words = [];
-        for (let s = seed; s > 0n; s >>= 32n) words.push(Number(s & 0xffffffffn));
-        if (!words.length) words.push(0);
-
-        const rng = MT19937.fromUint32(19650218);
-        const mt = rng.mt;
-        let i = 1;
-        let j = 0;
-        for (let k = Math.max(N, words.length); k; k--) {
-            const prev = mt[i - 1] ^ (mt[i - 1] >>> 30);
-            mt[i] = (mt[i] ^ Math.imul(prev, 1664525)) + words[j] + j;
-            i++;
-            j++;
-            if (i >= N) { mt[0] = mt[N - 1]; i = 1; }
-            if (j >= words.length) j = 0;
-        }
-        for (let k = N - 1; k; k--) {
-            const prev = mt[i - 1] ^ (mt[i - 1] >>> 30);
-            mt[i] = (mt[i] ^ Math.imul(prev, 1566083941)) - i;
-            i++;
-            if (i >= N) { mt[0] = mt[N - 1]; i = 1; }
-        }
-        mt[0] = 0x80000000;
-        return rng;
-    }
-
     _refill() {
         const mt = this.mt;
         for (let k = 0; k < N; k++) {
@@ -64,22 +35,6 @@ export class MT19937 {
         y ^= (y << 7) & 0x9d2c5680;
         y ^= (y << 15) & 0xefc60000;
         return (y ^ (y >>> 18)) >>> 0;
-    }
-
-    // Python's Random._randbelow(n)
-    randBelow(n) {
-        const shift = Math.clz32(n);
-        let r;
-        do r = this.next() >>> shift; while (r >= n);
-        return r;
-    }
-
-    shuffleLikePython(list) {
-        for (let i = list.length - 1; i > 0; i--) {
-            const j = this.randBelow(i + 1);
-            [list[i], list[j]] = [list[j], list[i]];
-        }
-        return list;
     }
 
     shuffleLikeNumpy(array) {
