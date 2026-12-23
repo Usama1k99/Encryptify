@@ -43,25 +43,26 @@
     color-scheme: light;
 }
 
-/* The same envelope at night. The key stays full marigold, so it's still the first thing you see. */
+/* The same envelope with the lights off. The key stays full marigold, so it's still the
+   first thing you see. */
 [data-theme="dark"] {
-    --paper: #1a2756;
-    --field: #101a3f;
-    --ink: #e9eeff;
-    --ink-soft: #adbae8;
-    --blue: #aebfff;
-    --blue-deep: #d3deff;
-    --lining: #1d2d69;
-    --rule: #36488a;
+    --paper: #131726;
+    --field: #090b13;
+    --ink: #e8eaf3;
+    --ink-soft: #a2a9c2;
+    --blue: #a3b4f5;
+    --blue-deep: #ccd6ff;
+    --lining: #0e1220;
+    --rule: #2a3049;
     --key-pale: #f5bf30;
     --key-edge: #f5bf30;
     --bad: #ff9fae;
 
-    --action: #4361d8;
-    --action-hover: #3350c0;
-    --hero: #22399a;
+    --action: #3850b8;
+    --action-hover: #2d429c;
+    --hero: #10162e;
     --key-focus: #ffd257;
-    --veil: rgb(29 45 105 / 0.45);
+    --veil: rgb(14 18 32 / 0.7);
     color-scheme: dark;
 }
 

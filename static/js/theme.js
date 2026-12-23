@@ -10,7 +10,7 @@
     function apply() {
         const theme = current();
         root.dataset.theme = theme;
-        document.querySelector("meta[name=theme-color]").content = theme === "dark" ? "#1a2756" : "#ffffff";
+        document.querySelector("meta[name=theme-color]").content = theme === "dark" ? "#131726" : "#ffffff";
         const button = document.getElementById("theme");
         if (button) button.textContent = theme === "dark" ? "Light theme" : "Dark theme";
     }
