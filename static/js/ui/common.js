@@ -94,12 +94,6 @@ export function fileDrop(drop, onChange) {
     async function set(file) {
         drop.classList.remove("over", "invalid");
         input.removeAttribute("aria-invalid");
-        // Android can withdraw access to a picked file after a while, so small ones are copied now.
-        if (file.size <= KEEP_IN_MEMORY) {
-            try {
-                file = new File([await file.arrayBuffer()], file.name, { type: file.type });
-            } catch { /* reading it later reports the problem */ }
-        }
         state.file = file;
         drop.classList.add("filled");
         title.textContent = file.name;
@@ -112,6 +106,14 @@ export function fileDrop(drop, onChange) {
             drop.prepend(img);
         }
         await onChange?.(file);
+
+        // Android can withdraw access to a picked file after a while, so keep a copy of small ones.
+        // The original is usable meanwhile, so nobody has to wait for this.
+        if (file.size > KEEP_IN_MEMORY) return;
+        try {
+            const kept = new File([await file.arrayBuffer()], file.name, { type: file.type });
+            if (state.file === file) state.file = kept;
+        } catch { /* reading it later reports the problem */ }
     }
 
     input.addEventListener("change", () => {
