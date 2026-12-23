@@ -5,3 +5,4 @@
 /.idea/
 encsite/db.sqlite3
 .env
+/wasm/target/

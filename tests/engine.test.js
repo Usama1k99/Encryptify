@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import * as emx from "../static/js/engine/enigmatrix.js";
+import { transformBlockFast } from "../static/js/engine/enigmatrix-fast.js";
 import * as image from "../static/js/engine/image.js";
 import * as rsa from "../static/js/engine/rsa.js";
 import { sha512 } from "../static/js/engine/sha512.js";
@@ -131,6 +132,22 @@ test("Enigmatrix output matches Python byte for byte", () => {
     }
 });
 
+test("the Rust engine matches the JavaScript one", async () => {
+    const block = sample(emx.BLOCK_SIZE);
+    // Between them, these keys use every order of the steps.
+    const orders = new Set();
+    for (let i = 0; orders.size < 12; i++) {
+        const plan = emx.makePlan(utf8(`ключ ${i}`));
+        const order = `${plan.steps} ${plan.sign}`;
+        if (orders.has(order)) continue;
+        orders.add(order);
+        const out = await transformBlockFast(plan, i * 1000, block, false);
+        assert.ok(out, "the Rust engine didn't run");
+        same(out, emx.transformBlock(plan, i * 1000, block, false));
+        same(await transformBlockFast(plan, i * 1000, out, true), block);
+    }
+});
+
 test("a wrong Enigmatrix key is noticed", () => {
     const out = emx.transformBlock(emx.makePlan(utf8("marigold")), 0, pad(sample(500)), false);
     const open = (key) => emx.paddingIntact(emx.transformBlock(emx.makePlan(utf8(key)), 0, out, true), 500);
@@ -173,5 +190,13 @@ test("the offline cache lists every file the site serves", async () => {
     for (const path of listed) {
         const file = path === "/" ? "index.html" : path.startsWith("/static/") ? path.slice(1) : `${path.slice(1)}.html`;
         assert.ok(existsSync(new URL(file, root)), `${path} is in sw.js but doesn't exist`);
+    }
+});
+
+test("every page shows the Enigmatrix version it's built with", () => {
+    const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+    const [, version] = read("wasm/Cargo.toml").match(/tag = "v([\d.]+)"/);
+    for (const page of ["index", "enigmatrix", "image", "text", "how-it-works"]) {
+        assert.ok(read(`${page}.html`).includes(`/v${version}" rel="noopener">Enigmatrix ${version}</a>`), page);
     }
 });

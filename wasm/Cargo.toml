@@ -1,0 +1,21 @@
+[package]
+name = "encryptify-wasm"
+description = "The Enigmatrix block cipher for Encryptify's web workers"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+enigmatrix-core = { git = "https://github.com/Usama1k99/Enigmatrix", tag = "v3.0.0" }
+getrandom = { version = "0.4", default-features = false }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

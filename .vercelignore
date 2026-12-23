@@ -3,6 +3,7 @@ encsite/
 encryptifyenv/
 pycore/
 tests/
+wasm/
 server.py
 requirements.txt
 package.json

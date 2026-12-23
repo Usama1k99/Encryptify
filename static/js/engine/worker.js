@@ -1,6 +1,7 @@
 // Runs the heavy work off the main thread. One job at a time; the client pools workers.
 import { UserError } from "./errors.js";
 import { makePlan, transformBlock, BLOCK_SIZE, paddingIntact } from "./enigmatrix.js";
+import { transformBlockFast } from "./enigmatrix-fast.js";
 import { decodePng, encodePng } from "./png.js";
 import * as image from "./image.js";
 
@@ -17,7 +18,8 @@ const jobs = {
     async block({ blob, index, rawKey, decrypt, keep }) {
         const input = new Uint8Array(BLOCK_SIZE);
         input.set(new Uint8Array(await blob.arrayBuffer()));
-        const out = transformBlock(planFor(rawKey), index, input, decrypt);
+        const plan = planFor(rawKey);
+        const out = await transformBlockFast(plan, index, input, decrypt) ?? transformBlock(plan, index, input, decrypt);
         const isLast = decrypt && keep !== undefined;
         return {
             data: new Blob([isLast && keep ? out.subarray(0, keep) : out]),
