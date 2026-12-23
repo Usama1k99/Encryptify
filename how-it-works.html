@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>How it works | Encryptify</title>
+    <meta name="description" content="What each Encryptify tool does to your files, pictures and text, and what it is and isn’t good for.">
+    <meta name="theme-color" content="#ffffff">
+    <script src="/static/js/theme.js"></script>
+    <link rel="icon" type="image/svg+xml" href="/static/img/icon.svg">
+    <link rel="preload" href="/static/fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+        <a class="brand" href="/"><img src="/static/img/icon.svg" alt="" width="28" height="28">Encryptify</a>
+        <nav aria-label="Main">
+            <a href="/enigmatrix">Files</a>
+            <a href="/image">Images</a>
+            <a href="/text">Text</a>
+            <a href="/how-it-works" aria-current="page">How it works</a>
+        </nav>
+        <button type="button" class="link" id="theme" hidden>Dark theme</button>
+    </header>
+
+    <main id="main" class="guide">
+        <h1>How it works</h1>
+
+        <nav aria-label="On this page">
+            <ul>
+                <li><a href="#private">Where your files go</a></li>
+                <li><a href="#files">Files</a></li>
+                <li><a href="#hidden">Hidden messages</a></li>
+                <li><a href="#text-images">Text images</a></li>
+                <li><a href="#pictures">Pictures</a></li>
+                <li><a href="#text">Text</a></li>
+                <li><a href="#limits">What it’s good for</a></li>
+            </ul>
+        </nav>
+
+        <div>
+            <section id="private">
+                <h2>Where your files go</h2>
+                <p>Nowhere. Encryptify is a set of plain web pages with no server behind them. When you choose a file, code in the page reads it, does the maths on your own processor and hands you the result.</p>
+                <p>The pages are also sent with a security policy that tells your browser to refuse any background request the code tries to make. So even if there were a mistake in the code, it couldn’t quietly send your file somewhere.</p>
+            </section>
+
+            <section id="files">
+                <h2>Files</h2>
+                <p>Files are encrypted with Enigmatrix, a cipher made for this project, and saved as <code>.emx</code>. The file is cut into blocks of one megabyte, and each block is treated as a square of 1,024 by 1,024 bytes.</p>
+                <ol>
+                    <li>Your key is hashed with SHA-512. The hash decides the order of the steps below and which rows and columns trade places.</li>
+                    <li>Each block gets a square of key bytes the same size as itself, made by hashing the key and the block’s number again and again.</li>
+                    <li>Three steps then run in the order the key chose. One combines the block with the key square using XOR. One adds the key square and subtracts it again turned on its side. One swaps 512 pairs of rows and 512 pairs of columns.</li>
+                </ol>
+                <p>Decrypting does the same steps backwards. The end of the last block is filled with zeros before it’s encrypted, so if zeros don’t come back out, Encryptify can tell you the key is wrong.</p>
+                <h3>Files for one person</h3>
+                <p>If you use someone’s public key, Encryptify makes up a random key for the file, encrypts that key with RSA-OAEP and stores it at the start of the <code>.emx</code>. Only the matching private key can get it back out.</p>
+            </section>
+
+            <section id="hidden">
+                <h2>Hidden messages</h2>
+                <p>This tool is called Steganos. Every pixel has a red, a green and a blue value from 0 to 255. Making a value even or odd changes it by one step at most, and even or odd is enough to store a 0 or a 1.</p>
+                <p>One letter takes eight of those, plus one more to say whether it’s the last letter, so three pixels hold one letter. The message is encrypted before it goes in. If you don’t set a key, a random one is stored in the photo next to the message.</p>
+                <p>The result has to stay a PNG. JPEG throws away exactly the kind of small detail the message is made of.</p>
+            </section>
+
+            <section id="text-images">
+                <h2>Text images</h2>
+                <p>This tool is called PicIt. Your text is encrypted, then written into a square image with three letters to a pixel, one each in red, green and blue. A few pixels near the corners record how long the text is and where it starts. Finally all the values are shuffled using your key.</p>
+                <p>It still works if the image gets rotated.</p>
+            </section>
+
+            <section id="pictures">
+                <h2>Pictures</h2>
+                <p>Your key is turned into a number that starts a random number generator, and that generator shuffles every red, green and blue value in the picture. Then each value is combined with a letter of the key using XOR. The same key always gives the same shuffle, which is what makes it possible to undo.</p>
+                <p>You can also use either half by itself, or the slightly different shuffle from the first version of this site if you have pictures made with it.</p>
+            </section>
+
+            <section id="text">
+                <h2>Text</h2>
+                <ul>
+                    <li><strong>Shift (Vigenère)</strong> moves each character along by the matching letter of the key, starting the key again when it runs out.</li>
+                    <li><strong>Shuffle and shift (Vigenère+)</strong> mixes up the order of the characters first.</li>
+                    <li><strong>Shuffle</strong> only mixes up the order.</li>
+                    <li><strong>XOR</strong> combines each character with a letter of the key. Doing it twice brings the text back.</li>
+                    <li><strong>Binary</strong> writes each character as eight digits. It has no key and keeps nothing secret.</li>
+                </ul>
+                <p>Encrypted text is full of characters that chat apps and text boxes drop, so by default it’s written as ordinary letters and numbers starting with <code>enc:</code>.</p>
+            </section>
+
+            <section id="limits">
+                <h2>What it’s good for</h2>
+                <p>Enigmatrix and the image tools were designed for this project and haven’t been checked by outside cryptographers. The text ciphers are classics that experts know how to break. They’re all good for learning how encryption works, for puzzles and private jokes, and for keeping things from casual eyes.</p>
+                <p>If it would really hurt you for something to get out, use a tool that has been checked, such as <a href="https://veracrypt.io">VeraCrypt</a> for files or <a href="https://signal.org">Signal</a> for messages.</p>
+                <p>Whatever you use, a long random key matters more than anything else. “Make up a strong key” gives you one.</p>
+            </section>
+        </div>
+    </main>
+
+    <footer class="foot">
+        <p>Everything happens on your device. Nothing is uploaded.</p>
+        <p><a href="/how-it-works#limits">What these ciphers are good for</a></p>
+    </footer>
+</body>
+</html>

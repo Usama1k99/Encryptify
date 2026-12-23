@@ -1,7 +1,12 @@
-# Files and directories ignored by Vercel deployment
+# Only the static site is deployed.
 encsite/
 encryptifyenv/
+pycore/
+tests/
+server.py
 requirements.txt
+package.json
+README.md
 .env
 .idea/
 **/__pycache__/

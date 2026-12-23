@@ -2,217 +2,155 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Enigmatrix File Encryptor (.emx) - Encryptify</title>
-    <meta name="description" content="Strong, private file encryption using Enigmatrix 1024x1024 matrix operations and optional RSA-4096 key encapsulation.">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'><path d='M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z'/></svg>">
-    
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Stylesheets -->
-    <link rel="stylesheet" href="static/css/style.css">
-    <link rel="stylesheet" href="static/css/components.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Encrypt a file | Encryptify</title>
+    <meta name="description" content="Encrypt or decrypt any file with a key or an RSA key pair. Runs in your browser, with nothing uploaded.">
+    <meta name="theme-color" content="#ffffff">
+    <script src="/static/js/theme.js"></script>
+    <link rel="icon" type="image/svg+xml" href="/static/img/icon.svg">
+    <link rel="preload" href="/static/fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="modulepreload" href="/static/js/ui/common.js">
+    <link rel="modulepreload" href="/static/js/engine-client.js">
+    <link rel="modulepreload" href="/static/js/engine/errors.js">
+    <link rel="modulepreload" href="/static/js/engine/enigmatrix.js">
+    <link rel="modulepreload" href="/static/js/engine/mt19937.js">
+    <link rel="modulepreload" href="/static/js/engine/sha512.js">
+    <link rel="modulepreload" href="/static/js/engine/rsa.js">
+    <script type="module" src="/static/js/ui/files.js"></script>
 </head>
 <body>
-    <div class="ambient-glow"></div>
-
-    <div class="app-container">
-        <!-- Top Navigation -->
-        <nav class="navbar">
-            <a href="/" class="brand">
-                <div class="brand-icon">
-                    <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
-                </div>
-                <div class="brand-name">Encryptify</div>
-            </a>
-
-            <!-- Engine Navigation Buttons -->
-            <div class="navbar-links">
-                <a href="/enigmatrix" class="nav-tab-link active">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    Enigmatrix
-                </a>
-                <a href="/image" class="nav-tab-link">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                    Image Suite
-                </a>
-                <a href="/text" class="nav-tab-link">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-                    Text Suite
-                </a>
-            </div>
-
-            <div class="engine-pill" id="engine-status-pill">
-                <div class="pill-dot busy" id="engine-status-dot"></div>
-                <span id="engine-status-text">Initializing Security Engine...</span>
-            </div>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+        <a class="brand" href="/"><img src="/static/img/icon.svg" alt="" width="28" height="28">Encryptify</a>
+        <nav aria-label="Main">
+            <a href="/enigmatrix" aria-current="page">Files</a>
+            <a href="/image">Images</a>
+            <a href="/text">Text</a>
+            <a href="/how-it-works">How it works</a>
         </nav>
+        <button type="button" class="link" id="theme" hidden>Dark theme</button>
+    </header>
 
-        <!-- ==================== ENIGMATRIX FILE ENCRYPTOR ==================== -->
-        <main id="tab-enigmatrix" class="panel active" style="margin-top: 10px;">
-            <div class="glass-card">
-                <div class="card-header">
-                    <div>
-                        <h2 class="card-title">
-                            Enigmatrix File Encryptor
-                        </h2>
-                        <p class="input-hint">Strong file encryption for documents, photos, videos, and archives. Protect any file with a password or RSA keys.</p>
+    <main id="main" class="tool lining-files">
+        <div class="tool-head">
+            <h1>Encrypt a file</h1>
+            <p>Lock any file with a key, or lock it so that only one person can open it. The file never leaves this device.</p>
+        </div>
+
+        <div class="bench">
+            <form class="form" id="file-form" novalidate>
+                <fieldset class="modes">
+                    <legend class="sr-only">What to do</legend>
+                    <label><input type="radio" name="mode" value="encrypt" checked>Encrypt</label>
+                    <label><input type="radio" name="mode" value="decrypt">Decrypt</label>
+                </fieldset>
+
+                <label class="drop">
+                    <input type="file">
+                    <strong>Choose a file</strong>
+                    <span>or drop it here</span>
+                </label>
+
+                <fieldset id="file-with">
+                    <legend class="label">Who can open it?</legend>
+                    <div class="choices">
+                        <label class="choice"><input type="radio" name="with" value="key" checked><span>Anyone who has the key</span></label>
+                        <label class="choice"><input type="radio" name="with" value="public"><span>One person, using their public key</span></label>
                     </div>
-                    <button class="btn btn-secondary" id="open-rsa-modal-btn">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-                        RSA Key Manager
-                    </button>
-                </div>
+                </fieldset>
 
-                <!-- Enigmatrix Format Info -->
-                <div class="enig-format-badge-row" style="margin-bottom: 16px; font-size: 0.88rem; color: var(--text-secondary); display: flex; align-items: center; gap: 8px;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                    <span>Enigmatrix uses the <span style="color: #ffffff; font-weight: 600; background: #18181b; padding: 2px 7px; border-radius: 4px; font-family: var(--font-mono); border: 1px solid var(--border-default);">.emx</span> encrypted file format.</span>
-                </div>
-
-                <!-- Dropzone -->
-                <div class="dropzone" id="enig-dropzone">
-                    <div class="dropzone-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <div class="key-field" id="file-key-field">
+                    <label class="label" for="file-key">Key</label>
+                    <div class="key">
+                        <input id="file-key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false">
+                        <button type="button" class="link" data-show aria-label="Show key">Show</button>
                     </div>
-                    <div class="dropzone-title">Choose any file or drag & drop here</div>
-                    <div class="dropzone-subtitle">Supports all file formats. Encrypted files are exported with the <strong>.emx</strong> extension.</div>
-                </div>
-                <input type="file" id="enig-file-input" style="display: none;">
-
-                <!-- Selected File Card -->
-                <div class="file-preview-card" id="enig-file-card">
-                    <div class="file-info">
-                        <div class="file-icon">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                        </div>
-                        <div>
-                            <div class="file-name" id="enig-file-name">filename.ext</div>
-                            <div class="file-meta" id="enig-file-meta">0 KB</div>
-                        </div>
-                    </div>
-                    <button class="remove-file-btn" id="enig-remove-file" title="Remove file">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                    </button>
-                </div>
-
-                <!-- Cipher Inputs -->
-                <div class="grid-2" style="margin-top: 24px;">
-                    <div class="form-group">
-                        <label for="enig-key" class="form-label">Encryption Password / Key</label>
-                        <div class="input-password-wrapper">
-                            <input type="password" id="enig-key" class="input-box" placeholder="Enter password (minimum 4 characters)">
-                            <button type="button" class="password-toggle-btn" data-target="enig-key" title="Show/hide key"></button>
-                        </div>
-                        <div class="input-hint">Your password is used to secure the file. Remember this password to decrypt later.</div>
-                    </div>
-
-                    <div class="form-group" style="display: flex; flex-direction: column; justify-content: center;">
-                        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
-                            <input type="checkbox" id="enig-rsa-toggle" style="width: 18px; height: 18px; accent-color: var(--primary);">
-                            <span class="form-label" style="margin-bottom: 0;">Enable RSA Public-Key Protection</span>
-                        </label>
-                        <div class="input-hint" style="margin-top: 6px;">Encrypts the password with a recipient's RSA public key so only their private key can unlock it.</div>
+                    <div class="under">
+                        <button type="button" class="link" data-suggest data-encrypt-only>Make up a strong key</button>
+                        <button type="button" class="link" data-copy-key>Copy key</button>
                     </div>
                 </div>
 
-                <!-- RSA PEM Input Section (Collapsible) -->
-                <div id="enig-rsa-options" style="display: none; background: rgba(0,0,0,0.3); padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--glass-border); margin-bottom: 24px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <label for="enig-rsa-pem" class="form-label" style="margin-bottom: 0;">RSA Key (.pem format)</label>
-                        <button class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.8rem;" onclick="document.getElementById('enig-rsa-file-input').click()">Upload .pem File</button>
-                        <input type="file" id="enig-rsa-file-input" accept=".pem,.key,.txt" style="display: none;">
+                <div id="file-public-field" hidden>
+                    <label class="label" for="file-public">Their public key</label>
+                    <textarea class="input pem" id="file-public" spellcheck="false" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
+                    <div class="under"><button type="button" class="link" data-load="file-public">Load from a .pem file</button></div>
+                </div>
+
+                <div id="file-private-field" hidden>
+                    <label class="label" for="file-private">Your private key</label>
+                    <textarea class="input pem" id="file-private" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
+                    <div class="under"><button type="button" class="link" data-load="file-private">Load from a .pem file</button></div>
+                    <p class="help">This file was encrypted with a public key, so it needs the private key that goes with it.</p>
+                </div>
+
+                <button type="submit" class="button wide">Encrypt file</button>
+                <p class="status" role="status"></p>
+            </form>
+
+            <div class="tray" id="file-tray">
+                <p class="slip empty" data-slip="empty">Your encrypted file will come out here.</p>
+                <div class="slip" data-slip="working" hidden>
+                    <p id="file-working" style="overflow-wrap: anywhere">Encrypting</p>
+                    <progress max="1" value="0" aria-labelledby="file-working"></progress>
+                    <div class="row"><button type="button" class="link" id="file-cancel">Cancel</button></div>
+                </div>
+                <div class="slip" data-slip="done" hidden>
+                    <h3 id="file-done-title">Encrypted</h3>
+                    <p id="file-done-note"></p>
+                    <div class="field">
+                        <label class="label" for="file-name">File name</label>
+                        <input class="input" id="file-name" name="filename" autocomplete="off" spellcheck="false">
                     </div>
-                    <textarea id="enig-rsa-pem" class="textarea-box" style="min-height: 90px;" placeholder="Paste Public Key to encrypt, or Private Key to decrypt..."></textarea>
-                </div>
-
-                <!-- Action Buttons -->
-                <div class="btn-group" style="margin-top: 12px;">
-                    <button class="btn btn-primary" id="enig-encrypt-btn">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                        Encrypt File
-                    </button>
-                    <button class="btn btn-secondary" id="enig-decrypt-btn">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
-                        Decrypt File
-                    </button>
-                </div>
-
-                <!-- Progress Track -->
-                <div class="progress-container" id="enig-progress">
-                    <div class="progress-header">
-                        <span id="enig-progress-sub">Processing File...</span>
-                        <span id="enig-progress-text">0%</span>
+                    <div class="row">
+                        <button type="button" class="button" data-save>Save file</button>
                     </div>
-                    <div class="progress-track">
-                        <div class="progress-fill" id="enig-progress-fill"></div>
-                    </div>
-                </div>
-
-                <!-- Result Card -->
-                <div class="result-card" id="enig-result">
-                    <div class="card-header" style="margin-bottom: 12px;">
-                        <div>
-                            <h3 style="font-size: 1.15rem; font-weight: 700;" id="enig-result-name">output.emx</h3>
-                            <p style="font-size: 0.85rem; color: var(--accent-emerald);" id="enig-result-meta">File Ready</p>
-                        </div>
-                        <button class="btn btn-emerald" id="enig-download-btn">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                            Download Result
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </main>
-
-        <!-- Footer -->
-        <footer class="footer">
-            <p>&copy; Encryptify &bull; Secure, private encryption running completely on your device. Your data and keys are never uploaded or stored.</p>
-        </footer>
-    </div>
-
-    <!-- ==================== RSA KEY MANAGER MODAL ==================== -->
-    <div class="modal-overlay" id="rsa-modal">
-        <div class="modal-content">
-            <button class="modal-close-btn" id="close-rsa-modal-btn">&times;</button>
-            <h3 style="font-size: 1.4rem; font-weight: 700; margin-bottom: 8px;">RSA Key Manager</h3>
-            <p class="input-hint" style="margin-bottom: 20px;">Generate standard RSA keypairs directly on your computer to securely share encrypted files.</p>
-
-            <div class="form-group">
-                <label for="rsa-key-size" class="form-label">Key Size</label>
-                <select id="rsa-key-size" class="select-box">
-                    <option value="4096" selected>RSA-4096 (Maximum Security)</option>
-                    <option value="2048">RSA-2048 (High Security, Faster)</option>
-                </select>
-            </div>
-
-            <button class="btn btn-primary" id="gen-rsa-btn" style="width: 100%; margin-bottom: 20px;">Generate New RSA Keypair</button>
-
-            <div id="rsa-output-box" style="display: none;">
-                <div class="form-group">
-                    <label for="rsa-public-pem" class="form-label" style="color: var(--accent-emerald);">Public Key (.pem) - Share this to receive encrypted files</label>
-                    <textarea id="rsa-public-pem" class="textarea-box" style="min-height: 100px; font-size: 0.8rem;" readonly></textarea>
-                    <button class="btn btn-secondary" id="download-pub-btn" style="margin-top: 8px; width: 100%;">Download Public Key (.pem)</button>
-                </div>
-
-                <div class="form-group" style="margin-top: 16px;">
-                    <label for="rsa-private-pem" class="form-label" style="color: var(--accent-rose);">Private Key (.pem) - Keep secret! Required to decrypt</label>
-                    <textarea id="rsa-private-pem" class="textarea-box" style="min-height: 100px; font-size: 0.8rem;" readonly></textarea>
-                    <button class="btn btn-secondary" id="download-priv-btn" style="margin-top: 8px; width: 100%;">Download Private Key (.pem)</button>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Toast Notification Container -->
-    <div class="toast-container" id="toast-container"></div>
+        <section class="pair">
+            <div>
+                <h2>Let people send you files</h2>
+                <p>Make a pair of keys and give out the public one. Anyone can use it to encrypt a file for you, and only your private key will open it.</p>
+            </div>
+            <form id="pair-form" novalidate>
+                <div class="field">
+                    <label class="label" for="pair-size">Key size</label>
+                    <select class="input" id="pair-size">
+                        <option value="4096" selected>4096 bits, stronger</option>
+                        <option value="2048">2048 bits, quicker to make</option>
+                    </select>
+                </div>
+                <button type="submit" class="button">Make a key pair</button>
+                <p class="status" role="status" style="margin-top: 0.75rem"></p>
+                <div class="halves" id="pair-result" hidden>
+                    <div>
+                        <label class="label" for="pair-public">Public key, to give out</label>
+                        <textarea class="input code" id="pair-public" readonly spellcheck="false"></textarea>
+                        <div class="under">
+                            <button type="button" class="link" id="pair-public-save">Save as .pem</button>
+                            <button type="button" class="link" id="pair-public-copy">Copy</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="label" for="pair-private">Private key, to keep secret</label>
+                        <textarea class="input pem" id="pair-private" readonly spellcheck="false" style="min-height: 9rem"></textarea>
+                        <div class="under">
+                            <button type="button" class="link" id="pair-private-save">Save as .pem</button>
+                            <button type="button" class="link" id="pair-private-copy">Copy</button>
+                        </div>
+                        <p class="help">Save this before you leave. It isn’t kept anywhere else.</p>
+                    </div>
+                </div>
+            </form>
+        </section>
+    </main>
 
-    <!-- Scripts -->
-    <script src="static/js/pyodide_bridge.js?v=2.5"></script>
-    <script src="static/js/app.js?v=2.5"></script>
-    <script src="static/js/enigmatrix_ui.js?v=2.5"></script>
+    <footer class="foot">
+        <p>Everything happens on your device. Nothing is uploaded.</p>
+        <p><a href="/how-it-works#limits">What these ciphers are good for</a></p>
+    </footer>
 </body>
 </html>
